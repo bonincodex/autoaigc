@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autoaigc"
+version = "0.2.0"
+description = "带检查点校验、三道人工门与证据模型的文本内容流水线：模板 / OpenAI 兼容 / Google Gemini 双真实生成器"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Bonin" }]
+keywords = ["aigc", "pipeline", "llm", "gemini", "openai-compatible"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing",
+]
+# 核心零运行时依赖：仅 Python 标准库（含 urllib HTTP 客户端）。
+dependencies = []
+
+[project.optional-dependencies]
+# 当前无需可选依赖；保留空 extras 占位，避免为用而用引入第三方包。
+dev = []
+
+[project.scripts]
+autoaigc = "autoaigc.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
