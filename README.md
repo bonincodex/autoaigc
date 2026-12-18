@@ -188,6 +188,20 @@ python3 -m autoaigc --project outputs/my-post evidence list
   无 claim 时 `not_required`；全部解决才 `verified`，并记录 `reviewed_at`。
 - 上限：sources 50、claims 100。
 
+### 数字宣称预检（scan-claims）
+
+大纲/成稿进人工门前，先列出所有带数字的宣称逐条对照证据登记
+（弱模型曾编造整组百分比，靠人逐行找容易漏）：
+
+```bash
+PYTHONPATH=src python3 -m autoaigc scan-claims outputs/my-post/artifacts/outline.md
+PYTHONPATH=src python3 -m autoaigc scan-claims --json --fail-on-claims draft.md
+```
+
+默认只警告不硬拦（退出码 0）；`--fail-on-claims` 发现宣称时退出码 2，
+供脚本 gate 使用。不需项目目录。只找带数字的宣称、不判真假；
+中文数字暂未覆盖。实现：`src/autoaigc/numeric_claims.py`。
+
 ## 示例（已实际跑通）
 
 - `examples/first-real-post.md`：第一篇真实主题导出稿。

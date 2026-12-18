@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .core import STAGES, PipelineError, Project
 from .generators import GENERATOR_NAMES, get_generator
+from .numeric_claims import scan_file
 
 DEFAULT_PROJECT = "outputs/default"
 
@@ -60,6 +61,14 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("confirm-draft",
                        help="确认当前成稿为真实成稿（占位标记还在会拒绝）")
     s.add_argument("--note", required=True, help="确认依据")
+
+    s = sub.add_parser("scan-claims",
+                       help="数字宣称预检：列出文件中待登记证据的数字宣称"
+                            "（不需项目；默认只警告不硬拦）")
+    s.add_argument("files", nargs="+", help="要扫描的 Markdown/文本文件")
+    s.add_argument("--json", action="store_true", help="JSON 输出")
+    s.add_argument("--fail-on-claims", action="store_true",
+                   help="发现数字宣称时退出码为 2（供脚本 gate 使用）")
 
     sub.add_parser("status", help="查看阶段、人工门与证据状态（JSON）")
     sub.add_parser("doctor",
@@ -128,6 +137,8 @@ def main(argv=None) -> int:
                       for name in GENERATOR_NAMES}
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 0
+        if args.cmd == "scan-claims":
+            return _scan_claims(args)
         proj = Project.load(args.project)
         if args.cmd == "run":
             if args.stage == "outline":
@@ -183,6 +194,29 @@ def main(argv=None) -> int:
     except FileNotFoundError as e:
         print(f"文件不存在：{e.filename}", file=sys.stderr)
         return 1
+
+
+def _scan_claims(args) -> int:
+    """人工门前预检：只列清单、不判真假；默认警告不硬拦。"""
+    results = []
+    for f in args.files:
+        hits = scan_file(f)
+        results.append({"file": f, "numeric_claims": len(hits),
+                        "hits": [h.to_dict() for h in hits]})
+    if args.json:
+        print(json.dumps(results, ensure_ascii=False, indent=2))
+    else:
+        for r in results:
+            print(f"{r['file']}：{r['numeric_claims']} 处数字宣称待核对")
+            for h in r["hits"]:
+                print(f"  L{h['line']} [{h['kind']}] {h['value']}"
+                      f" — {h['context']}")
+            if r["numeric_claims"]:
+                print("  请逐条对照 evidence 登记：无证据的删除、补来源，"
+                      "或标注待核实后再过人工门。")
+    if args.fail_on_claims and any(r["numeric_claims"] for r in results):
+        return 2
+    return 0
 
 
 def _evidence(proj: Project, args) -> None:
